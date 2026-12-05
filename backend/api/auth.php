@@ -67,18 +67,21 @@ if ($method === 'POST' && $action === 'register') {
 
 if ($method === 'POST' && $action === 'login') {
     $body = getJsonBody();
-    $email = strtolower(trim($body['email'] ?? ''));
+    $identifier = strtolower(trim($body['email'] ?? $body['username'] ?? ''));
     $password = (string)($body['password'] ?? '');
+
+    // Allow admin login with username "admin" as well as email
+    $lookupEmail = ($identifier === 'admin') ? 'admin@waylanka.lk' : $identifier;
 
     $stmt = $pdo->prepare(
         'SELECT id, name, email, password_hash, role, DATE_FORMAT(created_at, "%Y-%m-%d") AS joinedAt
          FROM users WHERE email = ? LIMIT 1'
     );
-    $stmt->execute([$email]);
+    $stmt->execute([$lookupEmail]);
     $row = $stmt->fetch();
 
     if (!$row || !password_verify($password, $row['password_hash'])) {
-        jsonResponse(['ok' => false, 'error' => 'Invalid email or password.'], 401);
+        jsonResponse(['ok' => false, 'error' => 'Invalid username/email or password.'], 401);
     }
 
     $token = bin2hex(random_bytes(32));

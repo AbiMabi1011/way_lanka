@@ -10,7 +10,7 @@ import {
   User,
   LogOut,
   Compass,
-  Mail,
+  Lock,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -19,11 +19,13 @@ export default function AuthModal({
   onOpenAdmin,
   onOpenTripPlan,
   savedCount = 0,
+  promptMessage = '',
+  onAuthSuccess,
 }) {
   const { currentUser, enquiries, login, register, logout } = useAuth();
-  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const [mode, setMode] = useState('login');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
@@ -40,7 +42,7 @@ export default function AuthModal({
         setError('Please enter your full name.');
         return;
       }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) {
         setError('Please enter a valid email address.');
         return;
       }
@@ -48,14 +50,23 @@ export default function AuthModal({
         setError('Password must be at least 6 characters.');
         return;
       }
-      const res = await register(name, email, password);
-      if (!res.ok) setError(res.error);
-      else onClose();
-    } else {
-      const res = await login(email, password);
+      const res = await register(name, identifier, password);
       if (!res.ok) {
         setError(res.error);
       } else {
+        onAuthSuccess?.(res.user);
+        onClose();
+      }
+    } else {
+      if (!identifier.trim() || !password) {
+        setError('Please enter your username/email and password.');
+        return;
+      }
+      const res = await login(identifier, password);
+      if (!res.ok) {
+        setError(res.error);
+      } else {
+        onAuthSuccess?.(res.user);
         if (res.user.role === 'admin') {
           onClose();
           onOpenAdmin?.();
@@ -63,18 +74,6 @@ export default function AuthModal({
           onClose();
         }
       }
-    }
-  };
-
-  const fillDemo = (role) => {
-    setMode('login');
-    setError('');
-    if (role === 'admin') {
-      setEmail('admin@waylanka.lk');
-      setPassword('Admin@123');
-    } else {
-      setEmail('traveller@waylanka.lk');
-      setPassword('Travel@123');
     }
   };
 
@@ -210,14 +209,34 @@ export default function AuthModal({
                 style={{ height: '48px', margin: '0 auto 0.75rem' }}
               />
               <h3 className="auth-modal__title">
-                {mode === 'login' ? 'Welcome Back to WayLanka' : 'Create Your WayLanka Account'}
+                {mode === 'login' ? 'Sign In to WayLanka' : 'Create Your WayLanka Account'}
               </h3>
               <p className="auth-modal__sub">
                 {mode === 'login'
-                  ? 'Sign in to manage your Sri Lanka journeys or access the Admin Panel.'
-                  : 'Save custom routes, track enquiries, and plan your island escape.'}
+                  ? 'Access your saved Sri Lanka routes and trip planning tools.'
+                  : 'Create a free account to build your custom Sri Lanka itinerary.'}
               </p>
             </div>
+
+            {promptMessage && (
+              <div
+                style={{
+                  marginBottom: '1rem',
+                  padding: '0.75rem 0.95rem',
+                  borderRadius: 'var(--radius-sm)',
+                  backgroundColor: 'var(--accent-gold-muted)',
+                  border: '1px solid var(--border-gold)',
+                  color: 'var(--accent-gold-light)',
+                  fontSize: '0.8rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.55rem',
+                }}
+              >
+                <Lock size={14} style={{ flexShrink: 0 }} />
+                <span>{promptMessage}</span>
+              </div>
+            )}
 
             <div className="auth-tabs" role="tablist">
               <button
@@ -267,15 +286,15 @@ export default function AuthModal({
 
               <div className="form-group">
                 <label htmlFor="auth-email" className="form-label">
-                  Email Address
+                  {mode === 'login' ? 'Username or Email' : 'Email Address'}
                 </label>
                 <input
                   id="auth-email"
-                  type="email"
+                  type={mode === 'login' ? 'text' : 'email'}
                   className="form-input"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={mode === 'login' ? 'Enter username or email' : 'you@example.com'}
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
                 />
               </div>
 
@@ -320,29 +339,6 @@ export default function AuthModal({
                 {mode === 'login' ? 'Sign In' : 'Create Account'}
               </button>
             </form>
-
-            {/* Quick Demo Account Helpers */}
-            <div className="auth-demo-box">
-              <span className="auth-demo-box__label">
-                <Mail size={12} /> Quick Demo Access (Click to Fill)
-              </span>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                <button
-                  type="button"
-                  className="concierge-chip"
-                  onClick={() => fillDemo('admin')}
-                >
-                  Admin Demo
-                </button>
-                <button
-                  type="button"
-                  className="concierge-chip"
-                  onClick={() => fillDemo('user')}
-                >
-                  Traveller Demo
-                </button>
-              </div>
-            </div>
           </div>
         )}
       </motion.div>

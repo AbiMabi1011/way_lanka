@@ -41,6 +41,8 @@ export default function App() {
   const [atlasTarget, setAtlasTarget] = useState(null);
   const [tripDrawerOpen, setTripDrawerOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authPromptMessage, setAuthPromptMessage] = useState('');
+  const [pendingAction, setPendingAction] = useState(null);
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
 
   const [savedPlaces, setSavedPlaces] = useState(() => {
@@ -85,17 +87,30 @@ export default function App() {
     document.getElementById('atlas')?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const requireAuth = (message, actionFn) => {
+    if (!currentUser) {
+      setAuthPromptMessage(message);
+      setPendingAction(() => actionFn);
+      setAuthModalOpen(true);
+      return false;
+    }
+    actionFn();
+    return true;
+  };
+
   const handleToggleSavePlace = (placeObj) => {
-    setSavedPlaces((prev) => {
-      const exists = prev.some(
-        (item) => item.name === placeObj.name && item.district === placeObj.district
-      );
-      if (exists) {
-        return prev.filter(
-          (item) => !(item.name === placeObj.name && item.district === placeObj.district)
+    requireAuth('Please sign in or create a free account to add places and plan your Sri Lanka trip.', () => {
+      setSavedPlaces((prev) => {
+        const exists = prev.some(
+          (item) => item.name === placeObj.name && item.district === placeObj.district
         );
-      }
-      return [...prev, placeObj];
+        if (exists) {
+          return prev.filter(
+            (item) => !(item.name === placeObj.name && item.district === placeObj.district)
+          );
+        }
+        return [...prev, placeObj];
+      });
     });
   };
 
@@ -110,10 +125,16 @@ export default function App() {
     });
   };
 
+  const handleEnquireWithAuth = (topic) => {
+    requireAuth('Please sign in or sign up to plan your trip and send a concierge enquiry.', () => {
+      setEnquiredTopic(topic);
+      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+    });
+  };
+
   const handlePlanForDestination = (destName) => {
     setSelectedDestination(null);
-    setEnquiredTopic(`${destName}, Sri Lanka`);
-    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+    handleEnquireWithAuth(`${destName}, Sri Lanka`);
   };
 
   const handleSendShortlist = () => {
@@ -136,7 +157,11 @@ export default function App() {
       <Navbar
         language={language}
         onLanguageChange={setLanguage}
-        onOpenAuth={() => setAuthModalOpen(true)}
+        onOpenAuth={() => {
+          setAuthPromptMessage('');
+          setPendingAction(null);
+          setAuthModalOpen(true);
+        }}
         onOpenAdmin={() => setAdminPanelOpen(true)}
       />
 
@@ -159,13 +184,13 @@ export default function App() {
           }}
         />
         <WhySriLanka language={language} />
-        <Experiences onSelectExperience={setEnquiredTopic} language={language} />
+        <Experiences onSelectExperience={handleEnquireWithAuth} language={language} />
         <LuxuryDivider />
         <TravelPlanner
           onJumpToAtlas={handleJumpToAtlas}
-          onSendEstimate={setEnquiredTopic}
+          onSendEstimate={handleEnquireWithAuth}
         />
-        <Packages onEnquirePackage={setEnquiredTopic} language={language} />
+        <Packages onEnquirePackage={handleEnquireWithAuth} language={language} />
         <About language={language} />
         <Statistics />
         <Testimonials language={language} />
@@ -185,9 +210,9 @@ export default function App() {
         <MessageCircle size={20} aria-hidden="true" />
       </a>
 
-      {/* Floating My Sri Lanka Trip Shortlist Button */}
+      {/* Floating My Sri Lanka Trip Shortlist Button (Signed-In Users) */}
       <AnimatePresence>
-        {savedPlaces.length > 0 && (
+        {currentUser && savedPlaces.length > 0 && (
           <motion.button
             type="button"
             className="trip-fab"
@@ -241,10 +266,20 @@ export default function App() {
       <AnimatePresence>
         {authModalOpen && (
           <AuthModal
-            onClose={() => setAuthModalOpen(false)}
+            onClose={() => {
+              setAuthModalOpen(false);
+              setAuthPromptMessage('');
+            }}
             onOpenAdmin={() => setAdminPanelOpen(true)}
             onOpenTripPlan={() => setTripDrawerOpen(true)}
             savedCount={savedPlaces.length}
+            promptMessage={authPromptMessage}
+            onAuthSuccess={() => {
+              if (pendingAction) {
+                pendingAction();
+                setPendingAction(null);
+              }
+            }}
           />
         )}
       </AnimatePresence>

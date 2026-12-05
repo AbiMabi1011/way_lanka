@@ -3,9 +3,9 @@ import { travelPackages as defaultPackages } from '../data/packages';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
-const USERS_KEY = 'waylanka_users_v1';
-const SESSION_KEY = 'waylanka_session_v1';
-const TOKEN_KEY = 'waylanka_token_v1';
+const USERS_KEY = 'waylanka_users_v2';
+const SESSION_KEY = 'waylanka_session_v2';
+const TOKEN_KEY = 'waylanka_token_v2';
 const ENQUIRIES_KEY = 'waylanka_enquiries_v1';
 const PACKAGES_KEY = 'waylanka_packages_v1';
 const CUSTOM_PLACES_KEY = 'waylanka_custom_places_v1';
@@ -14,18 +14,11 @@ const SEED_USERS = [
   {
     id: 'admin-1',
     name: 'WayLanka Admin',
+    username: 'admin',
     email: 'admin@waylanka.lk',
-    password: 'Admin@123',
+    password: 'admin@123',
     role: 'admin',
     joinedAt: '2026-01-15',
-  },
-  {
-    id: 'user-1',
-    name: 'Kasun Perera',
-    email: 'traveller@waylanka.lk',
-    password: 'Travel@123',
-    role: 'user',
-    joinedAt: '2026-03-10',
   },
 ];
 
@@ -153,14 +146,14 @@ export function AuthProvider({ children }) {
     } catch {}
   }, [users, currentUser, token, enquiries, packages, customPlaces]);
 
-  const login = async (email, password) => {
+  const login = async (identifier, password) => {
     if (API_BASE) {
       try {
         const data = await apiFetch('auth.php?action=login', {
           method: 'POST',
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ email: identifier, username: identifier, password }),
         });
-        if (!data.ok) return { ok: false, error: data.error || 'Login failed.' };
+        if (!data.ok) return { ok: false, error: data.error || 'Invalid credentials.' };
         setToken(data.token);
         setCurrentUser(data.user);
         return { ok: true, user: data.user };
@@ -169,12 +162,14 @@ export function AuthProvider({ children }) {
       }
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanId = identifier.trim().toLowerCase();
     const found = users.find(
-      (u) => u.email.toLowerCase() === cleanEmail && u.password === password
+      (u) =>
+        (u.email.toLowerCase() === cleanId || (u.username && u.username.toLowerCase() === cleanId)) &&
+        u.password === password
     );
     if (!found) {
-      return { ok: false, error: 'Invalid email or password. Try the demo credentials below.' };
+      return { ok: false, error: 'Invalid username/email or password.' };
     }
     const safeSession = {
       id: found.id,
