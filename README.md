@@ -44,3 +44,14 @@ Both `vercel.json` and `netlify.toml` are included for one-click deployment:
 - **Build command:** `npm run build`
 - **Output directory:** `dist`
 - **Environment variables:** Copy the keys from `.env.example` (`VITE_WEB3FORMS_KEY`, `VITE_WHATSAPP_NUMBER`, `VITE_CONTACT_EMAIL`, etc.) into your hosting dashboard.
+
+---
+
+## PHP 8 + MySQL Backend Setup (XAMPP / Laragon / cPanel)
+
+1. Import `backend/schema.sql` into MySQL (creates `waylanka_db` with `users`, `user_sessions`, `enquiries`, `packages`, and `custom_places`).
+2. Update MySQL credentials in `backend/config.php` (or set `WAYLANKA_DB_*` environment variables).
+3. Run `php backend/seed_admin.php` once to seed bcrypt-hashed demo accounts:
+   - **Admin:** `admin@waylanka.lk` / `Admin@123`
+   - **Traveller:** `traveller@waylanka.lk` / `Travel@123`
+4. Set `VITE_API_BASE_URL=http://localhost/waylanka/backend/api` in `.env` and restart Vite.

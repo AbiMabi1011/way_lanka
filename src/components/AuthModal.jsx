@@ -32,7 +32,7 @@ export default function AuthModal({
     ? enquiries.filter((e) => e.email.toLowerCase() === currentUser.email.toLowerCase())
     : [];
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     if (mode === 'register') {
@@ -48,11 +48,11 @@ export default function AuthModal({
         setError('Password must be at least 6 characters.');
         return;
       }
-      const res = register(name, email, password);
+      const res = await register(name, email, password);
       if (!res.ok) setError(res.error);
       else onClose();
     } else {
-      const res = login(email, password);
+      const res = await login(email, password);
       if (!res.ok) {
         setError(res.error);
       } else {
