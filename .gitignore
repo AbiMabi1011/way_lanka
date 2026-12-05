@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.DS_Store
+
+# Raw source photo folders at project root ONLY (clean copies live in public/images/)
+/central/
+/eastern/
+/North central/
+/north western/
+/northern province images/
+/sabragamuwa/
+/southern/
+/Uva/
+/western/
