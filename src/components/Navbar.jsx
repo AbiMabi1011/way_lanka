@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Globe } from 'lucide-react';
+import { Globe, User, ShieldCheck } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useScrollPosition } from '../hooks/useScrollPosition';
 import { useActiveSection } from '../hooks/useActiveSection';
 
@@ -64,7 +65,13 @@ const SECTION_IDS = [
   'contact',
 ];
 
-export default function Navbar({ language = 'EN', onLanguageChange }) {
+export default function Navbar({
+  language = 'EN',
+  onLanguageChange,
+  onOpenAuth,
+  onOpenAdmin,
+}) {
+  const { currentUser } = useAuth();
   const { isScrolled } = useScrollPosition(40);
   const activeSection = useActiveSection(SECTION_IDS);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -139,6 +146,28 @@ export default function Navbar({ language = 'EN', onLanguageChange }) {
                 <option value="DE">DE</option>
               </select>
             </label>
+
+            {currentUser?.role === 'admin' && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={onOpenAdmin}
+                style={{ borderColor: 'var(--accent-gold)', color: 'var(--accent-gold)' }}
+              >
+                <ShieldCheck size={14} aria-hidden="true" />
+                Admin
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={onOpenAuth}
+              aria-label={currentUser ? `Account: ${currentUser.name}` : 'Sign In'}
+            >
+              <User size={14} aria-hidden="true" />
+              {currentUser ? currentUser.name.split(' ')[0] : 'Sign In'}
+            </button>
 
             <a
               href="#contact"
@@ -216,6 +245,32 @@ export default function Navbar({ language = 'EN', onLanguageChange }) {
                   <option value="DE">Deutsch (DE)</option>
                 </select>
               </label>
+
+              {currentUser?.role === 'admin' && (
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenAdmin?.();
+                  }}
+                >
+                  <ShieldCheck size={15} />
+                  Admin Panel
+                </button>
+              )}
+
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenAuth?.();
+                }}
+              >
+                <User size={15} />
+                {currentUser ? currentUser.name : 'Sign In / Sign Up'}
+              </button>
 
               <a
                 href="#contact"

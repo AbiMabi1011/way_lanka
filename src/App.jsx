@@ -12,6 +12,9 @@ import {
 import { buildWhatsAppUrl } from './config/siteConfig';
 import TravelPlanner from './components/TravelPlanner';
 import TripPlanModal from './components/TripPlanModal';
+import AuthModal from './components/AuthModal';
+import AdminPanel from './components/AdminPanel';
+import { useAuth } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import Destinations from './components/Destinations';
@@ -30,12 +33,15 @@ import { useScrollPosition } from './hooks/useScrollPosition';
 const STORAGE_KEY = 'waylanka_trip_shortlist';
 
 export default function App() {
+  const { currentUser } = useAuth();
   const { showBackToTop } = useScrollPosition(40);
   const [language, setLanguage] = useState('EN');
   const [selectedDestination, setSelectedDestination] = useState(null);
   const [enquiredTopic, setEnquiredTopic] = useState('');
   const [atlasTarget, setAtlasTarget] = useState(null);
   const [tripDrawerOpen, setTripDrawerOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [adminPanelOpen, setAdminPanelOpen] = useState(false);
 
   const [savedPlaces, setSavedPlaces] = useState(() => {
     try {
@@ -66,6 +72,8 @@ export default function App() {
       if (e.key === 'Escape') {
         setSelectedDestination(null);
         setTripDrawerOpen(false);
+        setAuthModalOpen(false);
+        setAdminPanelOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -125,7 +133,12 @@ export default function App() {
         Skip to main content
       </a>
 
-      <Navbar language={language} onLanguageChange={setLanguage} />
+      <Navbar
+        language={language}
+        onLanguageChange={setLanguage}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onOpenAdmin={() => setAdminPanelOpen(true)}
+      />
 
       <main id="main-content">
         <Hero language={language} onJumpToAtlas={handleJumpToAtlas} />
@@ -221,6 +234,25 @@ export default function App() {
             }}
             onSendToConcierge={handleSendShortlist}
           />
+        )}
+      </AnimatePresence>
+
+      {/* User Sign In / Sign Up / Profile Modal */}
+      <AnimatePresence>
+        {authModalOpen && (
+          <AuthModal
+            onClose={() => setAuthModalOpen(false)}
+            onOpenAdmin={() => setAdminPanelOpen(true)}
+            onOpenTripPlan={() => setTripDrawerOpen(true)}
+            savedCount={savedPlaces.length}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Executive Admin Panel (Admin Role Only) */}
+      <AnimatePresence>
+        {adminPanelOpen && currentUser?.role === 'admin' && (
+          <AdminPanel onClose={() => setAdminPanelOpen(false)} />
         )}
       </AnimatePresence>
 

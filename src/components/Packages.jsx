@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, Check, ArrowRight, ChevronDown } from 'lucide-react';
-import { travelPackages } from '../data/packages';
 import { SECTION_COPY } from '../data/translations';
+import { useAuth } from '../context/AuthContext';
 
 export default function Packages({ onEnquirePackage, language = 'EN' }) {
+  const { packages: travelPackages } = useAuth();
   const copy = SECTION_COPY[language] || SECTION_COPY.EN;
   const [expandedId, setExpandedId] = useState(null);
 

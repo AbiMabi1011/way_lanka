@@ -18,6 +18,7 @@ import { SECTION_COPY } from '../data/translations';
 import SriLankaMap from './SriLankaMap';
 import { resolvePlaceImage } from '../utils/placeImages';
 import { useDistrictWeather } from '../hooks/useDistrictWeather';
+import { useAuth } from '../context/AuthContext';
 
 const GLOBAL_CATEGORIES = [
   { id: 'all', label: 'All (By Province)', keywords: [] },
@@ -56,7 +57,22 @@ export default function IslandAtlas({
   availableExtras = {},
 }) {
   const copy = SECTION_COPY[language] || SECTION_COPY.EN;
+  const { customPlaces } = useAuth();
   const [selectedProvinceId, setSelectedProvinceId] = useState(sriLankaProvinces[0].id);
+
+  // Merge any Admin-added custom places cleanly into the 9 Provinces -> 25 Districts atlas
+  const mergedProvinces = useMemo(() => {
+    if (!customPlaces.length) return sriLankaProvinces;
+    return sriLankaProvinces.map((prov) => ({
+      ...prov,
+      districts: prov.districts.map((dist) => {
+        const extras = customPlaces.filter(
+          (cp) => cp.provinceId === prov.id && cp.districtId === dist.id
+        );
+        return extras.length ? { ...dist, places: [...extras, ...dist.places] } : dist;
+      }),
+    }));
+  }, [customPlaces]);
   const [selectedDistrictId, setSelectedDistrictId] = useState(
     sriLankaProvinces[0].districts[0].id
   );
@@ -78,8 +94,8 @@ export default function IslandAtlas({
   }
 
   const activeProvince = useMemo(
-    () => sriLankaProvinces.find((p) => p.id === selectedProvinceId) || sriLankaProvinces[0],
-    [selectedProvinceId]
+    () => mergedProvinces.find((p) => p.id === selectedProvinceId) || mergedProvinces[0],
+    [mergedProvinces, selectedProvinceId]
   );
 
   const activeDistrict = useMemo(
@@ -111,14 +127,14 @@ export default function IslandAtlas({
 
   const allDistrictEntries = useMemo(
     () =>
-      sriLankaProvinces.flatMap((province) =>
+      mergedProvinces.flatMap((province) =>
         province.districts.map((district) => ({
           provinceId: province.id,
           provinceName: province.name,
           district,
         }))
       ),
-    []
+    [mergedProvinces]
   );
 
   const currentFlatIndex = allDistrictEntries.findIndex(

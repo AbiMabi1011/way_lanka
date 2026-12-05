@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Mail, MapPin, Phone, Send, CheckCircle2, MessageCircle } from 'lucide-react';
 import { siteConfig, buildWhatsAppUrl } from '../config/siteConfig';
 import { SECTION_COPY } from '../data/translations';
+import { useAuth } from '../context/AuthContext';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -24,10 +25,11 @@ const QUICK_THEMES = [
 ];
 
 export default function Contact({ preselectedInterest, language = 'EN' }) {
+  const { addEnquiry, currentUser } = useAuth();
   const copy = SECTION_COPY[language] || SECTION_COPY.EN;
   const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
+    fullName: currentUser?.name || '',
+    email: currentUser?.email || '',
     interest: 'Island Discovery (7 Days)',
     message: '',
   });
@@ -95,6 +97,15 @@ export default function Contact({ preselectedInterest, language = 'EN' }) {
 
     setErrors({});
     setSubmitting(true);
+
+    // Save enquiry into live Admin Panel inbox
+    addEnquiry({
+      fullName: formData.fullName.trim(),
+      email: formData.email.trim(),
+      interest: formData.interest,
+      themes: selectedThemes,
+      message: formData.message.trim(),
+    });
 
     if (siteConfig.web3FormsKey) {
       try {
